@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brotato Clone</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #1a1a1a;
+            font-family: Arial, sans-serif;
+        }
+
+        #game-container {
+            display: flex;
+            gap: 20px;
+        }
+
+        canvas {
+            border: 2px solid #00ff00;
+            image-rendering: pixelated;
+        }
+
+        #ui-panel {
+            color: #00ff00;
+            width: 250px;
+            padding: 20px;
+            background-color: #0a0a0a;
+            border: 2px solid #00ff00;
+            font-size: 14px;
+            overflow-y: auto;
+            max-height: 600px;
+        }
+
+        #ui-panel h3 {
+            margin-top: 0;
+            border-bottom: 1px solid #00ff00;
+        }
+
+        .stat {
+            margin: 8px 0;
+            padding: 5px;
+            background-color: rgba(0, 255, 0, 0.1);
+            border-radius: 3px;
+        }
+
+        /* Fullscreen styles */
+        #game-container.fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            gap: 0;
+            z-index: 999;
+        }
+
+        #game-container.fullscreen #game {
+            flex: 1;
+        }
+
+        #game-container.fullscreen #ui-panel {
+            width: 300px;
+            max-height: 100vh;
+            border-left: 2px solid #00ff00;
+            border-right: none;
+        }
+
+        #fullscreen-btn {
+            margin-top: 20px;
+            padding: 10px 15px;
+            background-color: #00ff00;
+            color: #000;
+            border: 2px solid #00ff00;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        #fullscreen-btn:hover {
+            background-color: #00dd00;
+        }
+
+        #fullscreen-btn.exit {
+            background-color: #ff6600;
+            border-color: #ff6600;
+        }
+
+        #fullscreen-btn.exit:hover {
+            background-color: #ff5500;
+        }
+
+        /* Modal Overlay Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        /* Start Screen Styles */
+        #start-overlay {
+            background: linear-gradient(135deg, #1a1a1a, #0a0a0a);
+        }
+
+        #start-container {
+            text-align: center;
+            color: #00ff00;
+        }
+
+        #start-container h1 {
+            font-size: 64px;
+            margin: 0 0 20px 0;
+            text-shadow: 0 0 20px #00ff00;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { text-shadow: 0 0 20px #00ff00; }
+            50% { text-shadow: 0 0 40px #00ff00; }
+        }
+
+        #start-container p {
+            font-size: 18px;
+            margin: 20px 0;
+            color: #aaaaaa;
+        }
+
+        #start-button {
+            padding: 15px 50px;
+            font-size: 24px;
+            font-weight: bold;
+            background-color: #00ff00;
+            color: #000;
+            border: 3px solid #00ff00;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        #start-button:hover {
+            background-color: #00dd00;
+            transform: scale(1.1);
+        }
+
+        /* Shop Modal Styles */
+        #shop-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #shop-overlay.active {
+            display: flex;
+        }
+
+        #shop-container {
+            background-color: #0a0a0a;
+            border: 3px solid #00ff00;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 900px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        #shop-container h2 {
+            color: #00ff00;
+            text-align: center;
+            margin-top: 0;
+            font-size: 28px;
+            border-bottom: 2px solid #00ff00;
+            padding-bottom: 15px;
+        }
+
+        .shop-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            color: #00ff00;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .shop-items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .shop-item {
+            background-color: #1a1a1a;
+            border: 2px solid #00ff00;
+            padding: 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #00ff00;
+        }
+
+        .shop-item:hover {
+            background-color: #2a2a2a;
+            border-color: #00ff00;
+            box-shadow: 0 0 10px #00ff00;
+        }
+
+        .shop-item.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            border-color: #666;
+            color: #666;
+        }
+
+        .shop-item.disabled:hover {
+            background-color: #1a1a1a;
+            box-shadow: none;
+        }
+
+        .item-name {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .item-type {
+            font-size: 12px;
+            color: #ffff00;
+            margin-bottom: 8px;
+        }
+
+        .item-description {
+            font-size: 12px;
+            color: #aaaaaa;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .item-cost {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ffff00;
+        }
+
+        #shop-continue-btn {
+            display: block;
+            margin: 20px auto 0;
+            padding: 12px 40px;
+            background-color: #00ff00;
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #shop-continue-btn:hover {
+            background-color: #00dd00;
+            transform: scale(1.05);
+        }
+
+        /* Pause/Game Over Screen Styles */
+        #pause-container, #gameover-container {
+            background-color: #0a0a0a;
+            border: 4px solid #00ff00;
+            padding: 40px;
+            border-radius: 10px;
+            text-align: center;
+            color: #00ff00;
+            min-width: 400px;
+        }
+
+        #pause-container h2, #gameover-container h2 {
+            font-size: 48px;
+            margin: 0 0 30px 0;
+            text-shadow: 0 0 20px #00ff00;
+        }
+
+        #gameover-container .stats-display {
+            background-color: #1a1a1a;
+            border: 2px solid #00ff00;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+            font-size: 18px;
+        }
+
+        #gameover-container .stats-display div {
+            margin: 10px 0;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .menu-button {
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: 2px solid #00ff00;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background-color: #0a0a0a;
+            color: #00ff00;
+        }
+
+        .menu-button:hover {
+            background-color: #00ff00;
+            color: #000;
+            transform: scale(1.05);
+        }
+
+        .menu-button.primary {
+            background-color: #00ff00;
+            color: #000;
+        }
+
+        .menu-button.primary:hover {
+            background-color: #00dd00;
+        }
+    </style>
+</head>
+<body>
+    <!-- Start Screen -->
+    <div id="start-overlay" class="modal-overlay active">
+        <div id="start-container">
+            <h1>🥔 BROTATO 🥔</h1>
+            <p>A roguelite arena shooter</p>
+            <p style="color: #888; font-size: 14px;">Use Arrow Keys or WASD to move</p>
+            <button id="start-button">START GAME</button>
+        </div>
+    </div>
+
+    <div id="game-container" style="display: none;">
+        <div id="game"></div>
+        <div id="ui-panel">
+            <h3>Wave: <span id="wave">1</span></h3>
+            <div class="stat">Health: <span id="health">100</span>/100</div>
+            <div class="stat">Gold: <span id="gold">0</span></div>
+            <div class="stat">Kills: <span id="kills">0</span></div>
+            <hr>
+            <h3>Weapons</h3>
+            <div id="weapons-list">
+                <p>None</p>
+            </div>
+            <hr>
+            <h3>Active Items</h3>
+            <div id="items-list">
+                <p>None</p>
+            </div>
+            <button id="fullscreen-btn">🖥️ Fullscreen</button>
+        </div>
+    </div>
+
+    <!-- Pause Screen -->
+    <div id="pause-overlay" class="modal-overlay">
+        <div id="pause-container">
+            <h2>⏸️ PAUSED</h2>
+            <div class="button-group">
+                <button class="menu-button primary" id="resume-btn">Resume</button>
+                <button class="menu-button" id="end-btn">End Game</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-overlay" class="modal-overlay">
+        <div id="gameover-container">
+            <h2>☠️ GAME OVER ☠️</h2>
+            <div class="stats-display">
+                <div>Wave Reached: <span id="go-wave">1</span></div>
+                <div>Kills: <span id="go-kills">0</span></div>
+                <div>Gold Earned: <span id="go-gold">0</span></div>
+                <div>Total Items: <span id="go-items">0</span></div>
+            </div>
+            <div class="button-group">
+                <button class="menu-button primary" id="restart-btn">Play Again</button>
+                <button class="menu-button" id="menu-btn">Main Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shop Modal -->
+    <div id="shop-overlay">
+        <div id="shop-container">
+            <h2>⭐ SHOP ⭐</h2>
+            <div class="shop-stats">
+                <div>Wave: <span id="shop-wave">1</span></div>
+                <div>Gold: <span id="shop-gold">0</span></div>
+            </div>
+            <div id="shop-items-grid" class="shop-items-grid"></div>
+            <button id="shop-continue-btn">Continue to Wave <span id="next-wave">2</span></button>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
